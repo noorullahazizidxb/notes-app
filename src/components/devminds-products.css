@@ -1,110 +1,146 @@
 /*
- * "More from DevMinds" footer section. Theme: light = blue, dark = orange.
- * Layout: 2 columns on phones, 4 columns (exactly 2 rows of 4) from 640px up.
- * Compact icon + name cards below 1280px; full product wordmarks from 1280px.
+ * "More from DevMinds" footer section. Built on the app's theme tokens (src/index.css), so the
+ * accent is blue in light mode and orange in dark mode, matching the product icons.
+ * Layout: always exactly 2 rows. Below 1024px a 2-row horizontally scrolling track with snap
+ * and an edge fade; from 1024px an even grid of --dmp-columns (set from the data) × 2 rows.
+ * Logical properties keep spacing correct if the page is ever rendered right-to-left.
  */
 .dmp {
-  --dmp-surface: #fff;
-  --dmp-surface-hover: #f5f8ff;
-  --dmp-border: rgba(10, 13, 20, 0.08);
-  --dmp-accent: #0a4fe0;
-  --dmp-muted: #5b6170;
-  margin-top: 2rem;
-  padding-top: 1.75rem;
-  border-top: 1px solid var(--dmp-border);
-  color: inherit;
-}
-.dark .dmp {
-  --dmp-surface: rgba(255, 255, 255, 0.03);
-  --dmp-surface-hover: rgba(255, 255, 255, 0.06);
-  --dmp-border: rgba(255, 255, 255, 0.08);
-  --dmp-accent: #ff6a00;
-  --dmp-muted: #9aa3b2;
+  --dmp-fade: 2.5rem;
+  --dmp-gutter: 6px;
+  margin-block-start: 2rem;
+  padding-block-start: 1.75rem;
+  border-block-start: 1px solid var(--color-border);
 }
 .dmp-title {
-  margin: 0 0 1rem;
-  font-size: 0.75rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.375rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--dmp-muted);
+  line-height: 1.2;
+  color: var(--color-text);
 }
-.dmp-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dmp-item { min-width: 0; margin: 0; }
-.dmp-card {
+.dmp-scroller {
   position: relative;
+  /* The gutter gives hover lift and focus rings room inside the scroll clip without shifting alignment. */
+  margin-inline: calc(var(--dmp-gutter) * -1);
+}
+.dmp-scroller::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: var(--dmp-fade);
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--color-nav-bg));
+}
+[dir="rtl"] .dmp-scroller::after {
+  background: linear-gradient(to left, transparent, var(--color-nav-bg));
+}
+.dmp-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  /* ~2.4 columns per screen on phones so the next column visibly peeks out as a scroll cue. */
+  grid-auto-columns: clamp(8.75rem, 40%, 11rem);
+  gap: 10px;
+  margin: 0;
+  padding: var(--dmp-gutter);
+  /* Lets the last column scroll fully clear of the edge fade. */
+  padding-inline-end: var(--dmp-fade);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--dmp-gutter);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+  border-radius: 1rem;
+}
+.dmp-item {
   display: flex;
+  min-inline-size: 0;
+  margin: 0;
+  scroll-snap-align: start;
+}
+.dmp-tile {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.5rem;
-  height: 100%;
-  min-height: 44px;
+  gap: 4px;
+  min-block-size: 44px;
   padding: 12px;
-  border: 1px solid var(--dmp-border);
-  border-radius: 14px;
-  background: var(--dmp-surface);
-  color: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-paper);
+  color: var(--color-text);
   text-decoration: none;
-  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
-a.dmp-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--dmp-accent);
-  background: var(--dmp-surface-hover);
-  box-shadow: 0 8px 24px -12px color-mix(in oklab, var(--dmp-accent) 35%, transparent);
+.dmp-tile:hover {
+  border-color: var(--color-accent-line);
+  box-shadow: 0 10px 24px -16px var(--color-accent-line);
 }
-a.dmp-card:focus-visible {
-  outline: 2px solid var(--dmp-accent);
-  outline-offset: 2px;
+.dmp-tile:focus-visible {
+  border-radius: 0.75rem;
 }
-.dmp-card[aria-current] {
-  border-color: var(--dmp-accent);
-  background: color-mix(in oklab, var(--dmp-accent) 6%, var(--dmp-surface));
+.dmp-tile[aria-current="page"] {
+  border-color: var(--color-accent-line);
+  box-shadow: 0 0 0 3px var(--color-accent-ring);
 }
-.dmp-logo { display: none; align-items: center; height: 28px; }
-.dmp-compact {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.625rem;
-  min-width: 0;
+.dmp-well {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  margin-block-end: 6px;
+  border-radius: 0.625rem;
+  background: var(--color-paper-elevated);
 }
-.dmp-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.dmp-img { display: block; width: auto; max-width: 100%; height: 28px; object-fit: contain; object-position: left center; }
-.dmp-compact .dmp-img { flex: none; height: 24px; max-width: 32px; }
-.dmp-name { font-size: 0.875rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-.dmp-dark { display: none; }
-.dark .dmp-light { display: none; }
-.dark .dmp-dark { display: block; }
-.dmp-desc { font-size: 12.5px; line-height: 1.4; color: var(--dmp-muted); }
-.dmp-desc--wordmark { display: none; }
-.dmp-badge {
-  align-self: flex-start;
-  padding: 1px 8px;
-  border: 1px solid var(--dmp-accent);
-  border-radius: 999px;
-  font-size: 11px;
+.dmp-icon {
+  display: block;
+  inline-size: auto;
+  block-size: 24px;
+  max-inline-size: 30px;
+  object-fit: contain;
+}
+.dmp-icon--icon-dark,
+.dark .dmp-icon--icon-light {
+  display: none;
+}
+.dark .dmp-icon--icon-dark {
+  display: block;
+}
+.dmp-name,
+.dmp-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.dmp-name {
+  /* Three lines so the longest kit name ("Noor — Senior Software Engineer") is never truncated. */
+  -webkit-line-clamp: 3;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--dmp-accent);
+  line-height: 1.3;
 }
-@media (min-width: 640px) {
-  .dmp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-  .dmp-card { padding: 14px; }
+.dmp-desc {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
 }
-@media (min-width: 1280px) {
-  .dmp-grid { gap: 20px; }
-  .dmp-card { justify-content: flex-start; padding: 16px; }
-  .dmp-logo { display: flex; }
-  .dmp-compact { display: none; }
-  .dmp-desc--wordmark { display: block; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dmp-card { transition: none; }
-  a.dmp-card:hover { transform: none; }
+@media (min-width: 1024px) {
+  .dmp-scroller::after {
+    content: none;
+  }
+  .dmp-track {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: repeat(var(--dmp-columns), minmax(0, 1fr));
+    padding-inline-end: var(--dmp-gutter);
+    overflow: visible;
+    scroll-snap-type: none;
+  }
 }

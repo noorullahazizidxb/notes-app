@@ -81,3 +81,6 @@ export const statusSwap: Variants = {
 
 /** Hover lift for interactive cards. */
 export const LIFT = { y: -3 } as const;
+
+/** Press feedback for tappable cards and tiles. */
+export const PRESS = { scale: 0.98 } as const;
