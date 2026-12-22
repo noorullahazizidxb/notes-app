@@ -18,7 +18,9 @@
     "prisma:migrate:dev": "npm run db:select && prisma migrate dev",
     "prisma:migrate:deploy": "npm run db:select && prisma migrate deploy",
     "vercel-build": "npm run prisma:generate && npm run prisma:migrate:deploy && npm run build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:api": "npm run prisma:generate && tsc -p tsconfig.node-api.json",
+    "start:api": "node dist-api/api/node-server.js"
   },
   "engines": {
     "node": "22.x",
