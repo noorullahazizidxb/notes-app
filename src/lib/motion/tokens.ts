@@ -31,6 +31,15 @@ export const fadeUp: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: DURATION.slow, ease: EASE.out } },
 };
 
+/**
+ * Like `fadeUp` but never transparent: content that must be usable at first paint (forms, empty states)
+ * only slides, so a late-loading animation chunk can never leave it invisible.
+ */
+export const riseIn: Variants = {
+  hidden: { y: 14 },
+  show: { y: 0, transition: { duration: DURATION.slow, ease: EASE.out } },
+};
+
 export const staggerChildren: Variants = {
   hidden: {},
   show: { transition: { staggerChildren: STAGGER_STEP } },

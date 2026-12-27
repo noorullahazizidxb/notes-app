@@ -41,4 +41,14 @@ describe('DevmindsProducts footer', () => {
       }
     }
   });
+
+  // Voice control activates a link by the words on screen, so no aria-label may replace them.
+  it('names each link by the text it shows, then says it opens in a new tab', () => {
+    const links = html.match(/<a [\s\S]*?<\/a>/g) ?? [];
+    expect(links).toHaveLength(DEVMINDS_PRODUCTS.length);
+    for (const link of links) {
+      expect(link).not.toContain('aria-label');
+      expect(link.includes('(opens in new tab)')).toBe(link.includes('target="_blank"'));
+    }
+  });
 });

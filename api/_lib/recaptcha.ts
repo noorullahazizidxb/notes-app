@@ -1,3 +1,5 @@
+import { HttpError } from './http.js';
+
 const SITEVERIFY_URL = 'https://www.google.com/recaptcha/api/siteverify';
 const MIN_SCORE = 0.5;
 const VERIFY_TIMEOUT_MS = 5000;
@@ -10,9 +12,9 @@ interface SiteverifyResponse {
   action?: string;
 }
 
-export class RecaptchaError extends Error {
+export class RecaptchaError extends HttpError {
   constructor(message = 'reCAPTCHA verification failed.') {
-    super(message);
+    super(400, message, 'recaptcha_failed');
     this.name = 'RecaptchaError';
   }
 }

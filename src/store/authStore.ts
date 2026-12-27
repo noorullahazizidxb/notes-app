@@ -5,30 +5,38 @@ export type AuthUser = {
   id: string;
   email: string;
   name: string | null;
+  googleLinked?: boolean;
 };
 
 type AuthState = {
   user: AuthUser | null;
+  /** Only set for sessions created before the httpOnly cookie; dropped once the cookie is issued. */
   token: string | null;
-  setAuth: (user: AuthUser, token: string) => void;
-  clearAuth: () => void;
+  sessionExpired: boolean;
+  /** Sign-out happened offline; the server cookie still needs clearing. */
+  logoutPending: boolean;
+  setAuth: (user: AuthUser) => void;
+  clearAuth: (logoutPending?: boolean) => void;
+  expireSession: () => void;
 };
 
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       token: null,
-      setAuth: (user, token) => set({ user, token }),
-      clearAuth: () => set({ user: null, token: null }),
+      sessionExpired: false,
+      logoutPending: false,
+      setAuth: (user) => set({ user, token: null, sessionExpired: false, logoutPending: false }),
+      clearAuth: (logoutPending = false) => set({ user: null, token: null, sessionExpired: false, logoutPending }),
+      expireSession: () => {
+        if (get().user) set({ user: null, token: null, sessionExpired: true });
+      },
     }),
     {
       name: 'auth-storage',
       storage: createJSONStorage(() => localStorage),
+      partialize: ({ user, token, logoutPending }) => ({ user, token, logoutPending }),
     }
   )
 );
-
-/** Read the current token outside React (e.g. in API client). */
-export const getAuthToken = (): string | null =>
-  useAuthStore.getState().token;

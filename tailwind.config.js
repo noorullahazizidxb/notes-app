@@ -26,6 +26,16 @@ export default {
         'nav-bg': themeColor('--color-nav-bg'),
         'bg-glass': themeColor('--color-bg-glass'),
         border: themeColor('--color-border'),
+        success: {
+          DEFAULT: themeColor('--color-success'),
+          subtle: themeColor('--color-success-subtle'),
+          line: themeColor('--color-success-line'),
+        },
+        warning: {
+          DEFAULT: themeColor('--color-warning'),
+          subtle: themeColor('--color-warning-subtle'),
+          line: themeColor('--color-warning-line'),
+        },
         accent: {
           DEFAULT: themeColor('--color-accent'),
           hover: themeColor('--color-accent-hover'),

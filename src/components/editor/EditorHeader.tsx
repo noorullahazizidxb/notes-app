@@ -1,29 +1,22 @@
 import { AnimatePresence, m } from 'framer-motion';
-import { ArrowLeft, Check, Heart, Loader2, Save, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Heart, Loader2, Save, Trash2 } from 'lucide-react';
 import { statusSwap } from '../../lib/motion/tokens';
+
+type SaveState = 'saving' | 'dirty' | 'saved' | 'offline' | 'failed' | 'idle';
 
 type EditorHeaderProps = {
   onBack: () => void;
-  isSaving: boolean;
-  isDirty: boolean;
-  lastSaved: Date | null;
+  status: SaveState;
   isFavorite: boolean;
   onToggleFavorite: () => void;
   onDelete: () => void;
   onSave: () => void;
+  onRetry: () => void;
   wordCount: number;
 };
 
-type SaveState = 'saving' | 'dirty' | 'saved' | 'idle';
-
-const resolveSaveState = (isSaving: boolean, isDirty: boolean, lastSaved: Date | null): SaveState => {
-  if (isSaving) return 'saving';
-  if (isDirty) return 'dirty';
-  return lastSaved ? 'saved' : 'idle';
-};
-
-const SaveStatus = ({ state }: { state: SaveState }) => (
-  <div role="status" aria-live="polite" className="flex items-center text-xs text-text-muted sm:min-w-[7.5rem]">
+const SaveStatus = ({ state, onRetry }: { state: SaveState; onRetry: () => void }) => (
+  <div role="status" aria-live="polite" className="flex items-center text-xs text-text-muted sm:min-w-[9rem]">
     <AnimatePresence mode="wait" initial={false}>
       {state !== 'idle' && (
         <m.span
@@ -40,10 +33,20 @@ const SaveStatus = ({ state }: { state: SaveState }) => (
               Saving…
             </>
           )}
-          {state === 'dirty' && <span className="text-amber-700 dark:text-amber-400">Unsaved changes</span>}
+          {state === 'dirty' && <span className="text-warning">Unsaved changes</span>}
+          {state === 'offline' && <span className="text-warning">Saved on this device</span>}
+          {state === 'failed' && (
+            <span className="inline-flex items-center gap-1.5 text-[color:var(--color-danger)]">
+              <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              Couldn’t save ·
+              <button type="button" onClick={onRetry} className="font-semibold underline underline-offset-2">
+                Retry
+              </button>
+            </span>
+          )}
           {state === 'saved' && (
             <>
-              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
               Saved
             </>
           )}
@@ -55,13 +58,12 @@ const SaveStatus = ({ state }: { state: SaveState }) => (
 
 export const EditorHeader = ({
   onBack,
-  isSaving,
-  isDirty,
-  lastSaved,
+  status,
   isFavorite,
   onToggleFavorite,
   onDelete,
   onSave,
+  onRetry,
   wordCount,
 }: EditorHeaderProps) => {
   return (
@@ -72,7 +74,7 @@ export const EditorHeader = ({
           <span className="hidden sm:inline">Notes</span>
         </button>
 
-        <SaveStatus state={resolveSaveState(isSaving, isDirty, lastSaved)} />
+        <SaveStatus state={status} onRetry={onRetry} />
       </div>
 
       <div className="flex items-center gap-2">
@@ -101,9 +103,9 @@ export const EditorHeader = ({
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        <button type="button" onClick={onSave} disabled={isSaving} className="btn btn-primary btn-sm">
+        <button type="button" onClick={onSave} disabled={status === 'saving'} className="btn btn-primary btn-sm">
           <Save className="h-4 w-4" aria-hidden="true" />
-          <span>Save</span>
+          <span className="max-[359px]:sr-only">Save</span>
         </button>
       </div>
     </div>

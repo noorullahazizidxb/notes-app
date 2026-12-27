@@ -31,10 +31,10 @@ export const Drawer = () => {
     useNotesStore.getState().setDrawerOpen(false);
   }, [pathname]);
 
-  // Close on window resize if viewport reaches desktop (md: 768px)
+  // Close on window resize if viewport reaches desktop (lg: 1024px)
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth >= 768 && drawerOpen) {
+      if (window.innerWidth >= 1024 && drawerOpen) {
         setDrawerOpen(false);
       }
     };
@@ -68,7 +68,10 @@ export const Drawer = () => {
         initial={false}
         animate={{ x: drawerOpen ? '0%' : '-100%' }}
         transition={SPRING.snappy}
-        className="fixed inset-y-0 left-0 z-50 flex h-full w-80 max-w-[85vw] -translate-x-full flex-col border-r border-border bg-paper p-5 shadow-2xl focus:outline-none"
+        className={`fixed inset-y-0 left-0 z-50 flex h-full w-80 max-w-[85vw] -translate-x-full flex-col border-r border-border bg-paper p-5 focus:outline-none ${
+          // The shadow of the closed, off-screen drawer would otherwise show along the left edge.
+          drawerOpen ? 'shadow-2xl' : ''
+        }`}
       >
         {/* Header with Brand and Close Button */}
         <div className="flex items-center justify-between border-b border-border/80 pb-4">

@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { m } from 'framer-motion';
 import BrandLogo from '../BrandLogo';
-import GoogleButton from '../GoogleButton';
-import { fadeUp, staggerChildren } from '../../lib/motion/tokens';
+import GoogleSignIn from './GoogleSignIn';
+import { riseIn, staggerChildren } from '../../lib/motion/tokens';
 
 type AuthLayoutProps = {
   title: string;
@@ -30,13 +30,13 @@ export const AuthLayout = ({ title, subtitle, children, switchPrompt, switchLabe
 
       {/* Heading stays static (LCP); the form and alternatives settle in beneath it. */}
       <m.div variants={staggerChildren} initial="hidden" animate="show" className="space-y-6">
-        <m.div variants={fadeUp}>{children}</m.div>
+        <m.div variants={riseIn}>{children}</m.div>
 
-        <m.div variants={fadeUp}>
-          <GoogleButton />
+        <m.div variants={riseIn} className="empty:hidden">
+          <GoogleSignIn />
         </m.div>
 
-        <m.p variants={fadeUp} className="text-center text-sm text-text-muted">
+        <m.p variants={riseIn} className="text-center text-sm text-text-muted">
           {switchPrompt}{' '}
           <Link
             to={switchTo}

@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react';
 type FocusTrapOptions = {
   isOpen: boolean;
   onClose?: () => void;
-  triggerRef?: React.RefObject<HTMLElement | null>;
 };
 
 const FOCUSABLE_SELECTOR =
@@ -12,35 +11,26 @@ const FOCUSABLE_SELECTOR =
 export const useFocusTrap = <T extends HTMLElement = HTMLElement>({
   isOpen,
   onClose,
-  triggerRef,
 }: FocusTrapOptions) => {
   const containerRef = useRef<T | null>(null);
-  const previousActiveElement = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!isOpen) {
-      // Focus return logic
-      if (triggerRef?.current) {
-        triggerRef.current.focus();
-      } else if (previousActiveElement.current) {
-        previousActiveElement.current.focus();
-      }
-      return;
-    }
+    if (!isOpen) return;
 
     // Save previously focused element to return focus later
-    previousActiveElement.current = document.activeElement as HTMLElement | null;
+    const previous = document.activeElement as HTMLElement | null;
 
     const container = containerRef.current;
     if (!container) return;
 
+    let frame = 0;
     // Focus the first interactive element or container
     const focusable = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
     if (focusable.length > 0) {
       // Small timeout to allow slide-in animation / DOM paint
-      requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
         focusable[0]?.focus();
       });
     } else {
@@ -82,10 +72,17 @@ export const useFocusTrap = <T extends HTMLElement = HTMLElement>({
     };
 
     window.addEventListener('keydown', handleKeyDown);
+    // Runs on close and on unmount alike.
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener('keydown', handleKeyDown);
+      const active = document.activeElement;
+      // Leave focus alone when something else has already claimed it.
+      if (active && active !== document.body && !container.contains(active)) return;
+      const usable = previous?.isConnected && previous !== document.body && !previous.closest('[inert]');
+      (usable ? previous : document.getElementById('main-content'))?.focus({ preventScroll: true });
     };
-  }, [isOpen, triggerRef]);
+  }, [isOpen]);
 
   return containerRef;
 };

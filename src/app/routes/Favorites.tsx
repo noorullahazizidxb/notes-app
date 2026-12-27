@@ -3,15 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import EmptyPanel from '../../components/EmptyPanel';
 import NoteGrid from '../../components/NoteGrid';
+import NoteGridSkeleton from '../../components/NoteGridSkeleton';
 import { useNotesStore } from '../../store/notesStore';
 
 export const Favorites = () => {
   const navigate = useNavigate();
-  const { notes, deleteNote, toggleFavorite, activeTag, setActiveTag } = useNotesStore();
+  const { notes, deleteNote, toggleFavorite, setActiveTag, isLoading } = useNotesStore();
 
   const favoriteNotes = useMemo(() => notes.filter((n) => n.isFavorite), [notes]);
 
-  const handleTagClick = (tag: string) => setActiveTag(activeTag === tag ? null : tag);
+  // Tag filtering lives on the dashboard, so show the tag's notes there.
+  const handleTagClick = (tag: string) => {
+    setActiveTag(tag);
+    navigate('/notes');
+  };
 
   return (
     <section className="space-y-6">
@@ -36,7 +41,9 @@ export const Favorites = () => {
         </div>
       </header>
 
-      {favoriteNotes.length === 0 ? (
+      {isLoading && favoriteNotes.length === 0 ? (
+        <NoteGridSkeleton />
+      ) : favoriteNotes.length === 0 ? (
         <EmptyPanel
           icon={Heart}
           iconClassName="bg-amber-500/10 text-amber-500"
@@ -49,14 +56,17 @@ export const Favorites = () => {
           }
         />
       ) : (
+        <>
+        <h2 className="sr-only">Favorite notes</h2>
         <NoteGrid
           notes={favoriteNotes}
-          activeTag={activeTag}
+          activeTag={null}
           onDelete={(id) => void deleteNote(id)}
           onToggleFavorite={(id) => void toggleFavorite(id)}
           onOpen={(id) => navigate(`/editor/${id}`)}
           onTagClick={handleTagClick}
         />
+        </>
       )}
     </section>
   );

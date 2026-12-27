@@ -3,9 +3,11 @@ import { m } from 'framer-motion';
 import { ArrowLeft, Compass } from 'lucide-react';
 import { fadeUp } from '../../lib/motion/tokens';
 import Seo from '../../seo/Seo';
+import { useAuthStore } from '../../store/authStore';
 
 export const NotFound = () => {
   const navigate = useNavigate();
+  const signedIn = useAuthStore((s) => Boolean(s.user));
 
   return (
     <main id="main-content" className="flex min-h-screen items-center justify-center px-4 py-12">
@@ -24,15 +26,15 @@ export const NotFound = () => {
           Page not found
         </h1>
         <p className="mx-auto mt-3 max-w-sm text-sm text-text-muted leading-relaxed">
-          The note or page you are looking for does not exist in this workspace. Jump back to your dashboard.
+          The note or page you are looking for does not exist.
         </p>
         <button
           type="button"
-          onClick={() => navigate('/notes')}
+          onClick={() => navigate(signedIn ? '/notes' : '/')}
           className="btn btn-primary mt-6"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Back to notes</span>
+          <span>{signedIn ? 'Back to notes' : 'Back to home'}</span>
         </button>
       </m.div>
     </main>

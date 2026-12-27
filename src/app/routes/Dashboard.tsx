@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { WifiOff } from 'lucide-react';
+import { AlertCircle, WifiOff } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import { useNotesStore } from '../../store/notesStore';
 import NoteGrid from '../../components/NoteGrid';
-import SkeletonCard from '../../components/SkeletonCard';
+import NoteGridSkeleton from '../../components/NoteGridSkeleton';
 import DashboardHero from '../../components/dashboard/DashboardHero';
 import FilterToolbar from '../../components/dashboard/FilterToolbar';
 import EmptyNotesState from '../../components/dashboard/EmptyNotesState';
@@ -22,64 +23,71 @@ export const Dashboard = () => {
     deleteNote,
     toggleFavorite,
     addNote,
+    loadNotes,
     dataMode,
     isLoading,
+    pending,
+    failed,
+    retry,
   } = useNotesStore();
 
   const displayedNotes = filteredNotes();
+  const unsent = Object.keys(pending).length;
 
-  // Metrics
-  const stats = useMemo(
-    () => ({
-      total: notes.length,
-      favorites: notes.filter((n) => n.isFavorite).length,
-    }),
-    [notes]
-  );
+  const favorites = useMemo(() => notes.filter((n) => n.isFavorite).length, [notes]);
+  const allTags = useMemo(() => [...new Set(notes.flatMap((n) => n.tags))].sort(), [notes]);
 
-  // Unique tags for filter bar
-  const allTags = useMemo(() => {
-    const set = new Set<string>();
-    notes.forEach((n) => n.tags.forEach((t) => set.add(t)));
-    return [...set].sort();
-  }, [notes]);
+  const refused = Object.entries(failed);
 
   const handleQuickCreate = async (title: string) => {
-    const created = await addNote({
-      title,
-      content: '<p></p>',
-      tags: [],
-      isFavorite: false,
-    });
-    navigate(`/editor/${created.id}`);
+    try {
+      const created = await addNote({ title, content: '<p></p>', tags: [], isFavorite: false });
+      navigate(`/editor/${created.id}`, { state: { focus: title ? 'body' : 'title' } });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not create the note.');
+    }
   };
 
-  const handleTagClick = (tag: string) => {
-    setActiveTag(activeTag === tag ? null : tag);
-  };
-
-  const isFiltered = Boolean(searchQuery.trim() || activeTag);
+  const handleTagClick = (tag: string) => setActiveTag(activeTag === tag ? null : tag);
 
   return (
-    <section className="space-y-8">
-      {/* Quick capture & workspace stats */}
-      <DashboardHero
-        totalNotes={stats.total}
-        favoriteNotes={stats.favorites}
-        onQuickCreate={handleQuickCreate}
-      />
+    <section className="space-y-6">
+      <DashboardHero totalNotes={notes.length} favoriteNotes={favorites} onQuickCreate={handleQuickCreate} />
 
-      {/* Offline Mode Banner */}
       {dataMode === 'local' && (
-        <div role="status" className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning-line bg-warning-subtle px-4 py-3 text-sm text-warning"
+        >
           <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <p>
-            Working in offline mode — your notes are safely saved to local device storage.
+          <p className="min-w-0 flex-1 basis-56">
+            Can’t reach the server.{' '}
+            {unsent > 0
+              ? `${unsent} ${unsent === 1 ? 'change is' : 'changes are'} saved on this device and will sync later.`
+              : 'Changes you make are saved on this device and will sync later.'}
           </p>
+          <button type="button" onClick={() => void loadNotes()} disabled={isLoading} className="btn btn-secondary btn-sm">
+            {isLoading ? 'Retrying…' : 'Retry now'}
+          </button>
         </div>
       )}
 
-      {/* Main Notes Area */}
+      {refused.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-[color:var(--color-danger)] px-4 py-3 text-sm text-[color:var(--color-danger)]"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <p className="min-w-0 flex-1 basis-56">
+            {refused.length === 1 ? 'A note couldn’t be saved' : `${refused.length} notes couldn’t be saved`}: {refused[0][1]} The text is kept on
+            this device.
+          </p>
+          <button type="button" onClick={() => refused.forEach(([id]) => void retry(id))} className="btn btn-secondary btn-sm">
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="space-y-5">
         <FilterToolbar
           searchQuery={searchQuery}
@@ -93,17 +101,11 @@ export const Dashboard = () => {
           totalNotes={displayedNotes.length}
         />
 
-        {/* Content list */}
-        {isLoading ? (
-          <div role="status" aria-live="polite" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <span className="sr-only">Loading your notes…</span>
-            {Array.from({ length: 6 }).map((_, i) => (
-              <SkeletonCard key={i} />
-            ))}
-          </div>
+        {isLoading && notes.length === 0 ? (
+          <NoteGridSkeleton />
         ) : displayedNotes.length === 0 ? (
           <EmptyNotesState
-            isFiltered={isFiltered}
+            isFiltered={Boolean(searchQuery.trim() || activeTag)}
             onClearFilters={() => {
               setSearchQuery('');
               setActiveTag(null);

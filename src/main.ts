@@ -1,11 +1,10 @@
-import './instrument';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { HelmetProvider } from 'react-helmet-async';
 import App from './app/App';
 import './index.css';
 import './fonts';
-import { ProgressProviders } from './lib/progress/ProgressProviders';
+import { registerServiceWorker } from './pwa/register';
 
 // index.html ships a static SEO base for crawlers that do not run JavaScript.
 // Once React runs, react-helmet-async owns those tags, so drop the static copies
@@ -19,7 +18,12 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     React.createElement(
       HelmetProvider,
       null,
-      React.createElement(ProgressProviders, null, React.createElement(App)),
+      React.createElement(App),
     ),
   ),
 );
+
+registerServiceWorker();
+
+// Error monitoring is its own download, fetched only when a project is configured for it.
+if (import.meta.env.VITE_SENTRY_DSN || import.meta.env.REACT_APP_SENTRY_DSN) void import('./instrument');

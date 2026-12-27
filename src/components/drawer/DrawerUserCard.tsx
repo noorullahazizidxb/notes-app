@@ -1,9 +1,8 @@
 import { useAuthStore } from '../../store/authStore';
-import { useNotesStore } from '../../store/notesStore';
+import SyncBadge from '../SyncBadge';
 
 export const DrawerUserCard = () => {
   const user = useAuthStore((s) => s.user);
-  const dataMode = useNotesStore((s) => s.dataMode);
 
   const initials = user?.name
     ? user.name
@@ -20,18 +19,10 @@ export const DrawerUserCard = () => {
         {initials}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-text">{user?.name ?? 'My Account'}</p>
-        <p className="truncate text-xs text-text-muted">{user?.email ?? 'Offline Workspace'}</p>
+        <p className="truncate text-sm font-semibold text-text">{user?.name ?? 'My account'}</p>
+        <p className="truncate text-xs text-text-muted">{user?.email}</p>
       </div>
-      <span
-        className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-          dataMode === 'api'
-            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-            : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-        }`}
-      >
-        {dataMode === 'api' ? 'Cloud' : 'Local'}
-      </span>
+      <SyncBadge />
     </div>
   );
 };

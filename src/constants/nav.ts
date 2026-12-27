@@ -1,4 +1,4 @@
-import { BookMarked, Heart, PencilLine, Settings } from 'lucide-react';
+import { BookMarked, Heart, Settings } from 'lucide-react';
 
 export type NavItem = {
   label: string;
@@ -7,8 +7,7 @@ export type NavItem = {
 };
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', to: '/notes', icon: BookMarked },
-  { label: 'Compose', to: '/editor', icon: PencilLine },
+  { label: 'Notes', to: '/notes', icon: BookMarked },
   { label: 'Favorites', to: '/favorites', icon: Heart },
   { label: 'Settings', to: '/settings', icon: Settings },
 ];
@@ -17,4 +16,5 @@ export const NAV_ITEMS: NavItem[] = [
 export const isNavItemActive = (item: NavItem, pathname: string): boolean =>
   pathname === item.to ||
   (pathname === '/' && item.to === '/notes') ||
-  (item.to === '/editor' && pathname.startsWith('/editor'));
+  // Editing a note belongs to the notes list.
+  (item.to === '/notes' && pathname.startsWith('/editor'));

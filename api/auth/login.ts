@@ -1,45 +1,29 @@
-import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import { prisma } from '../_lib/prisma.js';
-import { allowMethods, readJsonBody } from '../_lib/http.js';
-import { verifyPassword, signToken } from '../_lib/auth.js';
+import { HttpError, handle, readJsonBody } from '../_lib/http.js';
+import { startSession, verifyPassword } from '../_lib/auth.js';
+import { MINUTE, clientIp, rateLimit } from '../_lib/rateLimit.js';
 import { forwardedClientIp, verifyRecaptcha } from '../_lib/recaptcha.js';
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Invalid email address.'),
-  password: z.string().min(1, 'Password is required.'),
+  email: z.string({ error: 'Email is required.' }).trim().toLowerCase().max(254).email('Invalid email address.'),
+  password: z.string({ error: 'Password is required.' }).min(1, 'Password is required.').max(128),
   recaptchaToken: z.string().max(4096).optional(),
 });
 
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (!allowMethods(req, res, ['POST'])) return;
+export default handle(['POST'], async (req, res) => {
+  const { email, password, recaptchaToken } = loginSchema.parse(readJsonBody(req));
 
-  try {
-    const body = readJsonBody(req);
-    const { email, password, recaptchaToken } = loginSchema.parse(body);
-    await verifyRecaptcha(
-      recaptchaToken,
-      'login',
-      forwardedClientIp(req.headers['x-forwarded-for'])
-    );
+  const ip = clientIp(req);
+  rateLimit(`login:ip:${ip}`, 50, 15 * MINUTE);
+  rateLimit(`login:burst:${ip}:${email}`, 5, MINUTE);
+  rateLimit(`login:pair:${ip}:${email}`, 20, 15 * MINUTE);
+  rateLimit(`login:email:${email}`, 50, 60 * MINUTE);
+  await verifyRecaptcha(recaptchaToken, 'login', forwardedClientIp(req.headers['x-forwarded-for']));
 
-    const user = await prisma.user.findUnique({ where: { email } });
-    // Constant-time: always run verifyPassword even on missing user to prevent timing attacks.
-    const passwordHash = user?.password ?? '$2a$12$invalidhashpadding00000000000000000000';
-    const valid = user?.password ? await verifyPassword(password, passwordHash) : false;
+  const user = await prisma.user.findUnique({ where: { email } });
+  const valid = await verifyPassword(password, user?.password);
+  if (!user || !valid) throw new HttpError(401, 'Invalid email or password.', 'invalid_credentials');
 
-    if (!user || !valid) {
-      res.status(401).json({ error: 'Invalid email or password.' });
-      return;
-    }
-
-    const token = signToken(user.id);
-    res.status(200).json({
-      token,
-      user: { id: user.id, email: user.email, name: user.name },
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Login failed.';
-    res.status(400).json({ error: message });
-  }
-}
+  res.status(200).json(startSession(req, res, user));
+});

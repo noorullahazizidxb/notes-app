@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { Heart, PencilLine, Trash2 } from 'lucide-react';
 import type { Note } from '../types/note';
 import DeleteConfirmModal from './DeleteConfirmModal';
+import { htmlToText } from '../utils/htmlText';
 
 type NoteCardProps = {
   note: Note;
@@ -12,9 +13,6 @@ type NoteCardProps = {
   onOpen: (id: string) => void;
   onTagClick: (tag: string) => void;
 };
-
-const stripHtml = (html: string): string =>
-  html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 const formatDate = (isoDate: string): string =>
   new Date(isoDate).toLocaleDateString(undefined, {
@@ -32,7 +30,7 @@ export const NoteCard = ({
   onTagClick,
 }: NoteCardProps) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const preview = stripHtml(note.content) || 'No additional text in this note…';
+  const preview = htmlToText(note.content) || 'No additional text in this note…';
 
   return (
     <>
@@ -43,18 +41,14 @@ export const NoteCard = ({
         <div>
           {/* Header: Title, Timestamp, and Favorite Toggle */}
           <div className="mb-3 flex items-start justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => onOpen(note.id)}
-              className="min-w-0 rounded-lg text-left"
-            >
-              <h3 className="line-clamp-1 font-display text-lg font-bold text-text group-hover:text-accent transition-colors">
-                {note.title || 'Untitled note'}
+            <div className="min-w-0">
+              <h3 className="font-display text-lg font-bold text-text transition-colors group-hover:text-accent">
+                <button type="button" onClick={() => onOpen(note.id)} className="line-clamp-1 break-all rounded-lg text-left">
+                  {note.title || 'Untitled note'}
+                </button>
               </h3>
-              <p className="mt-1 text-xs text-text-muted">
-                Updated {formatDate(note.updatedAt)}
-              </p>
-            </button>
+              <p className="mt-1 text-xs text-text-muted">Updated {formatDate(note.updatedAt)}</p>
+            </div>
 
             <button
               type="button"
@@ -64,7 +58,7 @@ export const NoteCard = ({
               }}
               className={`-mr-2 -mt-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition active:scale-90 ${
                 note.isFavorite
-                  ? 'bg-amber-500/15 text-amber-500 hover:bg-amber-500/25'
+                  ? 'bg-amber-500/15 text-amber-600 hover:bg-amber-500/25 dark:text-amber-400'
                   : 'text-text-muted hover:bg-paper-elevated hover:text-amber-500'
               }`}
               aria-label={note.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -74,16 +68,7 @@ export const NoteCard = ({
             </button>
           </div>
 
-          {/* Note text preview */}
-          <button
-            type="button"
-            onClick={() => onOpen(note.id)}
-            className="mb-4 w-full rounded-lg text-left"
-          >
-            <p className="line-clamp-3 text-sm leading-relaxed text-text-muted">
-              {preview}
-            </p>
-          </button>
+          <p className="mb-4 line-clamp-3 break-words text-sm leading-relaxed text-text-muted">{preview}</p>
         </div>
 
         <div>
@@ -129,7 +114,7 @@ export const NoteCard = ({
             <button
               type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-transparent px-3 text-xs font-semibold text-rose-600 transition hover:bg-rose-500/10 active:scale-[0.97] dark:text-rose-400"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-transparent px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/10 active:scale-[0.97] dark:text-rose-300"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Delete</span>

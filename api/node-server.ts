@@ -6,12 +6,15 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
-import googleStart from './auth/google/index.js';
+import google from './auth/google/index.js';
 import googleCallback from './auth/google/callback.js';
-import googleSession from './auth/google/session.js';
+import googleLink from './auth/google/link.js';
+import logout from './auth/logout.js';
 import login from './auth/login.js';
 import register from './auth/register.js';
 import me from './auth/me.js';
+import { HttpError } from './_lib/http.js';
+import { jwtSecret } from './_lib/auth.js';
 import notes from './notes/index.js';
 import noteById from './notes/[id].js';
 
@@ -27,9 +30,10 @@ interface Route {
 const route = (pattern: RegExp, params: readonly string[], handler: Handler): Route => ({ pattern, params, handler });
 
 const routes: readonly Route[] = [
-  route(/^\/api\/auth\/google\/?$/, [], googleStart),
+  route(/^\/api\/auth\/google\/?$/, [], google),
   route(/^\/api\/auth\/google\/callback\/?$/, [], googleCallback),
-  route(/^\/api\/auth\/google\/session\/?$/, [], googleSession),
+  route(/^\/api\/auth\/google\/link\/?$/, [], googleLink),
+  route(/^\/api\/auth\/logout\/?$/, [], logout),
   route(/^\/api\/auth\/login\/?$/, [], login),
   route(/^\/api\/auth\/register\/?$/, [], register),
   route(/^\/api\/auth\/me\/?$/, [], me),
@@ -45,14 +49,14 @@ const readBody = (req: IncomingMessage): Promise<unknown> =>
     let size = 0;
     req.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
-        reject(new Error('Request body too large.'));
-        req.destroy();
-        return;
-      }
-      chunks.push(chunk);
+      // Keep draining without buffering, so the client still receives the 413 answer.
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
     });
     req.on('end', () => {
+      if (size > MAX_BODY_BYTES) {
+        reject(new HttpError(413, 'Request body too large.'));
+        return;
+      }
       const raw = Buffer.concat(chunks).toString('utf8');
       if (!raw) {
         resolve(undefined);
@@ -140,11 +144,14 @@ export const server = createServer(async (req, res) => {
     await match.r.handler(vercelReq, adaptResponse(res));
     if (!res.writableEnded) res.end();
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unexpected error.';
-    if (!res.headersSent) sendJson(res, 400, { error: message });
+    const failure = error instanceof HttpError ? error : new HttpError(400, 'Bad request.');
+    if (!res.headersSent) sendJson(res, failure.status, { error: failure.message });
     else if (!res.writableEnded) res.end();
   }
 });
+
+// Refuse to start rather than sign sessions with a guessable secret.
+jwtSecret();
 
 const port = Number(process.env.PORT) || 4000;
 server.listen(port, () => {

@@ -5,11 +5,12 @@ import BrandLogo from './BrandLogo';
 import ThemeToggle from './ThemeToggle';
 import SkipLink from './navbar/SkipLink';
 import NavLinks from './navbar/NavLinks';
+import SyncBadge from './SyncBadge';
 import AccountMenu from './navbar/AccountMenu';
 
 export const Navbar = () => {
   const navigate = useNavigate();
-  const { setDrawerOpen, drawerOpen, dataMode } = useNotesStore();
+  const { setDrawerOpen, drawerOpen } = useNotesStore();
 
   return (
     <>
@@ -25,7 +26,7 @@ export const Navbar = () => {
               aria-label="Open navigation menu"
               aria-expanded={drawerOpen}
               aria-controls="mobile-drawer"
-              className="icon-btn text-text md:hidden"
+              className="icon-btn text-text lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -40,30 +41,14 @@ export const Navbar = () => {
           </div>
 
           {/* Middle Zone: Desktop Navigation */}
-          <NavLinks className="hidden md:flex items-center gap-1" />
+          <NavLinks className="hidden lg:flex items-center gap-1" />
 
           {/* Right Zone: DataMode Badge + ThemeToggle + New Note + Account */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Connection mode indicator */}
-            <span
-              className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold tracking-wide sm:inline-flex ${
-                dataMode === 'api'
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
-              }`}
-              title={dataMode === 'api' ? 'Synced with cloud' : 'Offline local storage'}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  dataMode === 'api' ? 'bg-emerald-500' : 'bg-amber-500'
-                }`}
-                aria-hidden="true"
-              />
-              {dataMode === 'api' ? 'Cloud' : 'Local'}
-            </span>
+            <SyncBadge compactBelowSm />
 
             {/* Theme Toggle (3-way Light/Dark/System) */}
-            <div className="hidden sm:block">
+            <div className="hidden lg:block">
               <ThemeToggle compact />
             </div>
 

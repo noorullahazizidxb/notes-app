@@ -23,7 +23,7 @@ export const SiteFooter = ({ to }: SiteFooterProps) => (
       <DevmindsProducts current="notes" />
 
       <p className="mt-8 border-t border-border pt-6 text-xs text-text-muted">
-        &copy; {new Date().getFullYear()} DevMinds. Offline-first notes workspace.
+        &copy; {new Date().getFullYear()} DevMinds. Notes that keep your edits through connection drops.
       </p>
     </div>
   </footer>

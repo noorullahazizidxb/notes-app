@@ -1,27 +1,36 @@
 import sanitizeHtml from 'sanitize-html';
 import { z } from 'zod';
+import { mergeTags } from '../../shared/tags.js';
 
-const tagSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(1)
-  .max(32)
-  .regex(/^[a-z0-9-]+$/, 'Tags can only use letters, numbers, and dashes.');
+/** PostgreSQL cannot store NUL, so one stray character would fail every retry of the save. */
+const withoutNul = (value: string): string => value.replaceAll('\u0000', '');
+const titleSchema = z.string().transform(withoutNul).pipe(z.string().trim().max(180, 'Titles must be at most 180 characters.'));
+const contentSchema = z.string().max(60000, 'This note is too long to sync (60,000 characters at most).').transform(withoutNul);
+/** Tags are cleaned rather than refused: a tag must never stop a note from being saved. */
+const tagsSchema = z.array(z.string()).max(200, 'Too many tags.').transform(mergeTags);
+const idSchema = z.string().min(3).max(128);
 
 const notesPayloadSchema = z.object({
-  id: z.string().min(3).max(128).optional(),
-  title: z.string().trim().max(180).default('Untitled note'),
-  content: z.string().max(60000).default(''),
-  tags: z.array(tagSchema).max(24).default([]),
+  id: idSchema.optional(),
+  title: titleSchema.default(''),
+  content: contentSchema.default(''),
+  tags: tagsSchema.default([]),
   isFavorite: z.boolean().optional(),
+  createdAt: z.iso.datetime().optional(),
 });
 
 const notesPatchSchema = z.object({
-  title: z.string().trim().max(180).optional(),
-  content: z.string().max(60000).optional(),
-  tags: z.array(tagSchema).max(24).optional(),
+  title: titleSchema.optional(),
+  content: contentSchema.optional(),
+  tags: tagsSchema.optional(),
   isFavorite: z.boolean().optional(),
+  /** The `updatedAt` the text being sent was based on. */
+  baseUpdatedAt: z.iso.datetime().optional(),
+});
+
+/** A note from a backup file: it keeps its own dates. */
+export const importNoteSchema = notesPayloadSchema.extend({
+  updatedAt: z.iso.datetime().optional(),
 });
 
 export type NotePayload = z.infer<typeof notesPayloadSchema>;
@@ -45,39 +54,44 @@ const sanitizeOptions: sanitizeHtml.IOptions = {
     'h2',
     'h3',
     'h4',
+    'h5',
+    'h6',
+    'hr',
     'a',
   ],
   allowedAttributes: {
     a: ['href', 'target', 'rel'],
+    ol: ['start'],
+  },
+  allowedClasses: {
+    code: ['language-*'],
   },
   allowedSchemes: ['http', 'https', 'mailto'],
+  allowProtocolRelative: false,
+  transformTags: {
+    a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer nofollow' }),
+  },
 };
 
-const normalizeTags = (tags: string[]): string[] => {
-  return [...new Set(tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))].sort();
-};
+export const sanitizeContent = (html: string): string => sanitizeHtml(html, sanitizeOptions);
 
 export const validateCreatePayload = (payload: unknown): NotePayload => {
   const parsed = notesPayloadSchema.parse(payload);
-
-  return {
-    ...parsed,
-    title: parsed.title.trim() || 'Untitled note',
-    content: sanitizeHtml(parsed.content, sanitizeOptions),
-    tags: normalizeTags(parsed.tags),
-  };
+  return { ...parsed, content: sanitizeContent(parsed.content) };
 };
 
 export const validatePatchPayload = (payload: unknown): NotePatchPayload => {
   const parsed = notesPatchSchema.parse(payload);
-
-  return {
-    ...parsed,
-    title: parsed.title?.trim(),
-    content: parsed.content ? sanitizeHtml(parsed.content, sanitizeOptions) : parsed.content,
-    tags: parsed.tags ? normalizeTags(parsed.tags) : parsed.tags,
-  };
+  return { ...parsed, content: parsed.content ? sanitizeContent(parsed.content) : parsed.content };
 };
+
+/** Database columns for a validated create payload. */
+export const toNoteData = (payload: NotePayload) => ({
+  title: payload.title,
+  content: payload.content,
+  tagsJson: JSON.stringify(payload.tags),
+  isFavorite: payload.isFavorite ?? false,
+});
 
 export type ApiNote = {
   id: string;

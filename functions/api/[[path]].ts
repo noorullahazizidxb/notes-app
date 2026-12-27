@@ -7,6 +7,7 @@ type PagesFunctionHandler = (context: { request: Request; env: Env }) => Promise
 
 interface Env {
   readonly API_ORIGIN?: string;
+  readonly PROXY_SHARED_SECRET?: string;
 }
 
 const DEFAULT_API_ORIGIN = "https://notes-api-v1p9.onrender.com";
@@ -29,6 +30,12 @@ export const onRequest: PagesFunctionHandler = async ({ request, env }) => {
   for (const name of HOP_BY_HOP_HEADERS) headers.delete(name);
   headers.set("x-forwarded-host", incoming.host);
   headers.set("x-forwarded-proto", incoming.protocol.replace(":", ""));
+  // Used by the API's rate limiter; overwrites anything the caller sent.
+  headers.delete("x-notes-client-ip");
+  headers.delete("x-notes-proxy-secret");
+  if (env.PROXY_SHARED_SECRET) headers.set("x-notes-proxy-secret", env.PROXY_SHARED_SECRET);
+  const clientIp = request.headers.get("cf-connecting-ip");
+  if (clientIp) headers.set("x-notes-client-ip", clientIp);
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const upstream = await fetch(target, {

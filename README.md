@@ -9,6 +9,7 @@ A modern notes workspace built with React + TypeScript, now upgraded to support 
 - API-first persistence with automatic local fallback when API is unavailable.
 - Prisma-powered storage layer with selectable SQLite, MySQL, or PostgreSQL schema.
 - One-time import path for existing local notes into the API database.
+- Email/password and Google sign-in, with an httpOnly cookie session.
 - Vercel-ready frontend and serverless API routing.
 
 ## Runtime Requirements
@@ -73,7 +74,11 @@ npm run prisma:migrate:deploy
 
 ## Local Development
 
+Run the API and the web app in two terminals. The web dev server proxies `/api` to
+`http://localhost:4000` (override with `API_PROXY_TARGET`).
+
 ```bash
+npm run dev:api   # builds api/ and serves it on PORT (default 4000), reading .env
 npm run dev
 ```
 
@@ -81,7 +86,29 @@ App runs at:
 
 - <http://localhost:3000>
 
+## Google Sign-In
+
+The web app links to `GET /api/auth/google`, which redirects to Google. Google returns to
+`GET /api/auth/google/callback`; the API checks `state` and `nonce`, exchanges the code, verifies the ID
+token (audience, issuer, expiry, `email_verified`), sets the httpOnly session cookie and redirects to
+`/auth/google/complete`. This is the flow already live on notes.devminds.net.
+
+`POST /api/auth/google { "idToken": "..." }` accepts an ID token from a client that already holds one
+(mobile apps) and answers like a password login. `GOOGLE_CLIENT_ID` may list several ids for that.
+
+1. In Google Cloud (project `devminds-490408`), use an OAuth client of type *Web application*.
+1. Register the redirect URI `<APP_URL>/api/auth/google/callback`.
+1. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `APP_URL` on the API. No web build variable is needed.
+
+A Google sign-in never attaches itself to an existing password account: registration does not
+prove who owns an address. The owner signs in with the password, then connects Google in Settings.
+
 ## Quality Checks
+
+```bash
+npm test
+npm run lint
+```
 
 Type check frontend and API:
 
@@ -112,7 +139,8 @@ Set these in Vercel Project Settings for Production (and Preview, if previews sh
 - `DB_SQLITE=false`
 - `DB_MYSQL=true` or `DB_POSTGRES=true` (pick exactly one)
 - `DATABASE_URL=<managed database connection string>`
-- `JWT_SECRET=<long random secret>` (required in production; the API falls back to a dev secret only when this is unset)
+- `JWT_SECRET=<long random secret>` (required in production, 32+ characters; the API refuses to start without it)
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APP_URL` (see Google Sign-In)
 - `VITE_API_BASE_URL=` (empty for same-origin `/api` calls; Vite reads this at build time)
 - `VITE_RECAPTCHA_SITE_KEY=<reCAPTCHA v3 site key>` (Vite reads this at build time; login and register call `grecaptcha.execute` and send `recaptchaToken`)
 - `RECAPTCHA_SECRET_KEY=<reCAPTCHA v3 secret key>` (server verifies the token with Google; when unset, verification is skipped so local dev still works)
@@ -130,6 +158,9 @@ For Postgres, use a connection string the build can migrate and functions can qu
 ## Project Scripts
 
 - `npm run dev` - Start local development server
+- `npm run dev:api` - Build and run the API locally
+- `npm test` - Run the tests
+- `npm run lint` - Lint
 - `npm run build` - Build frontend assets
 - `npm run preview` - Preview production build locally
 - `npm run typecheck` - Type-check frontend and API
@@ -140,6 +171,7 @@ For Postgres, use a connection string the build can migrate and functions can qu
 
 ## Notes on Data Modes
 
+- A production build ships an app-shell service worker (`/sw.js`), so a device that has visited before can reload and keep writing while offline. A new release is picked up on the next online page load; `/api` responses are never cached.
 - `Cloud mode`: API reachable, notes persisted in database through Prisma.
-- `Local mode`: API unreachable, note edits persist to browser storage.
+- `Local mode`: API unreachable. Changes are queued in browser storage and sent when it is back.
 - On first successful cloud sync with an empty DB, legacy local notes can be imported once.

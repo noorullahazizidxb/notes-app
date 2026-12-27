@@ -10,6 +10,8 @@ export interface Note {
 
 export interface NoteCreateInput {
   id?: string;
+  /** Kept when a note written offline, or restored after a delete, reaches the server later. */
+  createdAt?: string;
   title: string;
   content: string;
   isFavorite?: boolean;

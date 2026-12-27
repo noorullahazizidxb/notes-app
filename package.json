@@ -9,6 +9,7 @@
   "homepage": "https://notes-app-gray-omega.vercel.app",
   "scripts": {
     "dev": "vite",
+    "dev:api": "npm run build:api && node --env-file=.env dist-api/api/node-server.js",
     "build": "vite build",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.api.json --noEmit",
@@ -27,13 +28,13 @@
     "npm": ">=10.0.0"
   },
   "dependencies": {
-    "@bprogress/react": "^1.2.7",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/newsreader": "^5.3.0",
     "@fontsource/work-sans": "^5.3.0",
     "@prisma/client": "^6.16.2",
     "@sentry/react": "^11.11.0",
     "@tailwindcss/typography": "^0.5.10",
+    "@tiptap/extension-link": "~2.27.3",
     "@tiptap/react": "^2.27.3",
     "@tiptap/starter-kit": "^2.27.3",
     "bcryptjs": "^3.0.3",
@@ -47,13 +48,15 @@
     "react-hot-toast": "^2.6.1",
     "react-router-dom": "^6.30.1",
     "sanitize-html": "2.17.5",
-    "zod": "^4.1.11",
+    "zod": "^4.6.6",
     "zustand": "^5.0.8"
   },
   "devDependencies": {
     "@sentry/vite-plugin": "^11.11.0",
     "@tailwindcss/aspect-ratio": "^0.4.1",
     "@tailwindcss/forms": "^0.5.11",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.6.0",
@@ -69,12 +72,13 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "jsdom": "^31.3.0",
     "postcss": "^8.5.3",
     "prettier": "^3.9.9",
     "prisma": "^6.16.2",
     "tailwindcss": "^3.4.17",
     "typescript": "~5.7.2",
-    "vite": "^8.3.1",
+    "vite": "^8.4.6",
     "vitest": "^5.0.5"
   },
   "eslintConfig": {

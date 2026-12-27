@@ -32,6 +32,10 @@ export const FilterToolbar = ({
 }: FilterToolbarProps) => {
   return (
     <div className="space-y-3">
+      <p role="status" className="sr-only">
+        {searchQuery.trim() || activeTag ? `${totalNotes} ${totalNotes === 1 ? 'note' : 'notes'} shown` : ''}
+      </p>
+
       {/* Top row: Section Title + Search & Sort */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">

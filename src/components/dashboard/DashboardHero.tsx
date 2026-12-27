@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, Heart } from 'lucide-react';
 
 type DashboardHeroProps = {
@@ -8,12 +7,8 @@ type DashboardHeroProps = {
   onQuickCreate: (title: string) => Promise<void>;
 };
 
-export const DashboardHero = ({
-  totalNotes,
-  favoriteNotes,
-  onQuickCreate,
-}: DashboardHeroProps) => {
-  const navigate = useNavigate();
+/** Page heading with counts and one-line quick capture, kept short so notes stay above the fold. */
+export const DashboardHero = ({ totalNotes, favoriteNotes, onQuickCreate }: DashboardHeroProps) => {
   const [draftTitle, setDraftTitle] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -22,7 +17,7 @@ export const DashboardHero = ({
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      await onQuickCreate(draftTitle.trim() || 'Untitled note');
+      await onQuickCreate(draftTitle.trim());
       setDraftTitle('');
     } finally {
       setIsSubmitting(false);
@@ -30,90 +25,39 @@ export const DashboardHero = ({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-border bg-paper p-6 sm:p-8 shadow-sm">
-      {/* Brand aura decoration */}
-      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-accent/10 blur-3xl" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 left-12 h-44 w-44 rounded-full bg-accent-soft/15 blur-3xl" />
-
-      <div className="relative grid gap-8 lg:grid-cols-[1.3fr_0.9fr] lg:items-center">
-        {/* Left Column: Headline and metrics */}
-        <div className="space-y-4">
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight text-text">
-            Ideas, organized with clarity.
-          </h1>
-
-          <p className="max-w-xl text-sm leading-relaxed text-text-muted sm:text-base">
-            Draft with rich typography, organize via auto-parsed tags, and keep your thoughts
-            searchable anywhere.
-          </p>
-
-          {/* Stats strip */}
-          <div className="grid grid-cols-2 gap-3 pt-2 max-w-md">
-            <div className="rounded-2xl border border-border bg-paper-elevated p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-text-muted">
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>All notes</span>
-              </div>
-              <p className="mt-2 font-display text-3xl font-bold tabular-nums text-text">
-                {totalNotes}
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-border bg-paper-elevated p-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-text-muted">
-                <Heart className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-                <span>Favorites</span>
-              </div>
-              <p className="mt-2 font-display text-3xl font-bold tabular-nums text-text">
-                {favoriteNotes}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Quick capture form */}
-        <div className="rounded-2xl border border-border bg-paper-elevated p-5 sm:p-6 shadow-sm">
-          <h2 className="font-display text-xl font-bold text-text">Quick capture</h2>
-          <p className="mt-1 text-sm text-text-muted">
-            Start a thought now and jump straight into editing.
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-            <div>
-              <label htmlFor="quick-capture-title" className="sr-only">
-                Note title
-              </label>
-              <input
-                id="quick-capture-title"
-                type="text"
-                value={draftTitle}
-                onChange={(e) => setDraftTitle(e.target.value)}
-                placeholder="What's on your mind?"
-                className="field-input bg-paper"
-              />
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-2 pt-1">
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="btn btn-primary flex-1"
-              >
-                <span>Create note</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/editor')}
-                className="btn btn-secondary"
-              >
-                Blank editor
-              </button>
-            </div>
-          </form>
-        </div>
+    <div className="surface-card hero-glow space-y-5 rounded-3xl p-5 sm:p-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="font-display text-3xl font-bold leading-tight text-text sm:text-4xl">Your notes</h1>
+        <ul className="flex flex-wrap gap-2 text-xs font-medium text-text-muted">
+          <li className="inline-flex items-center gap-1.5 rounded-full border border-border bg-paper px-3 py-1.5">
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="tabular-nums">{totalNotes}</span> {totalNotes === 1 ? 'note' : 'notes'}
+          </li>
+          <li className="inline-flex items-center gap-1.5 rounded-full border border-border bg-paper px-3 py-1.5">
+            <Heart className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
+            <span className="tabular-nums">{favoriteNotes}</span> {favoriteNotes === 1 ? 'favorite' : 'favorites'}
+          </li>
+        </ul>
       </div>
+
+      <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-2 sm:flex-row">
+        <label htmlFor="quick-capture-title" className="sr-only">
+          Title of the new note
+        </label>
+        <input
+          id="quick-capture-title"
+          type="text"
+          value={draftTitle}
+          maxLength={180}
+          onChange={(e) => setDraftTitle(e.target.value)}
+          placeholder="What’s on your mind?"
+          className="field-input sm:flex-1"
+        />
+        <button type="submit" disabled={isSubmitting} className="btn btn-primary">
+          <span>Create note</span>
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </form>
     </div>
   );
 };

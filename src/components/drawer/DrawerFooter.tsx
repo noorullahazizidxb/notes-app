@@ -1,8 +1,5 @@
-import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
-import { toast } from 'react-hot-toast';
-import { useAuthStore } from '../../store/authStore';
-import { useNotesStore } from '../../store/notesStore';
+import { useSignOutStore } from '../../store/signOut';
 import ThemeToggle from '../ThemeToggle';
 
 type DrawerFooterProps = {
@@ -10,16 +7,11 @@ type DrawerFooterProps = {
 };
 
 export const DrawerFooter = ({ onClose }: DrawerFooterProps) => {
-  const navigate = useNavigate();
-  const clearAuth = useAuthStore((s) => s.clearAuth);
-  const clearNotes = useNotesStore((s) => s.clearNotes);
+  const requestSignOut = useSignOutStore((s) => s.requestSignOut);
 
   const handleLogout = () => {
-    clearAuth();
-    clearNotes();
     onClose();
-    navigate('/login', { replace: true });
-    toast.success('Signed out.');
+    void requestSignOut();
   };
 
   return (
@@ -32,7 +24,7 @@ export const DrawerFooter = ({ onClose }: DrawerFooterProps) => {
       <button
         type="button"
         onClick={handleLogout}
-        className="btn w-full border border-rose-500/30 text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+        className="btn w-full border border-rose-500/30 text-rose-700 hover:bg-rose-500/10 dark:text-rose-300"
       >
         <LogOut className="h-4 w-4" aria-hidden="true" />
         <span>Sign out</span>

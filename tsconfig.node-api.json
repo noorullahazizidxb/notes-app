@@ -15,6 +15,6 @@
     "outDir": "dist-api",
     "noEmit": false
   },
-  "include": ["api/**/*.ts"],
-  "exclude": ["api/**/*.test.ts"]
+  "include": ["api/**/*.ts", "shared/**/*.ts"],
+  "exclude": ["api/**/*.test.ts", "api/_tests/**"]
 }

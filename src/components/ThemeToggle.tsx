@@ -27,7 +27,7 @@ export const ThemeToggle = ({ compact = false, className = '' }: ThemeToggleProp
   return (
     <LayoutGroup id={groupId}>
       <div
-        role="radiogroup"
+        role="group"
         aria-label="Theme preference"
         className={`inline-flex items-center gap-0.5 rounded-xl border border-border bg-paper p-0.5 shadow-sm ${className}`}
       >
@@ -37,8 +37,7 @@ export const ThemeToggle = ({ compact = false, className = '' }: ThemeToggleProp
             <button
               key={value}
               type="button"
-              role="radio"
-              aria-checked={isActive}
+              aria-pressed={isActive}
               aria-label={`${label} mode`}
               title={`${label} mode`}
               onClick={() => setTheme(value)}

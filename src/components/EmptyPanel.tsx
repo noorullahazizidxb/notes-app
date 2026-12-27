@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { m } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
-import { fadeUp } from '../lib/motion/tokens';
+import { riseIn } from '../lib/motion/tokens';
 
 type EmptyPanelProps = {
   icon: LucideIcon;
@@ -14,7 +14,7 @@ type EmptyPanelProps = {
 /** Dashed placeholder used wherever a list has nothing to show yet. */
 export const EmptyPanel = ({ icon: Icon, iconClassName, title, body, action }: EmptyPanelProps) => (
   <m.div
-    variants={fadeUp}
+    variants={riseIn}
     initial="hidden"
     animate="show"
     className="rounded-3xl border border-dashed border-border bg-paper px-6 py-14 text-center sm:px-12 sm:py-16"

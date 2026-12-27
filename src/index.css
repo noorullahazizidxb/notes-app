@@ -18,6 +18,8 @@
     --color-accent-soft: #0ccaf0;
     --color-accent-text: #ffffff;
     --color-danger: #be123c;
+    --color-success: #047857;
+    --color-warning: #92400e;
     color-scheme: light;
   }
 
@@ -36,6 +38,8 @@
     --color-accent-soft: #ffbe0b;
     --color-accent-text: #121417;
     --color-danger: #fda4af;
+    --color-success: #6ee7b7;
+    --color-warning: #fcd34d;
     color-scheme: dark;
   }
 
@@ -46,6 +50,10 @@
     --color-accent-line: color-mix(in srgb, var(--color-accent) 45%, transparent);
     --color-accent-ring: color-mix(in srgb, var(--color-accent) 22%, transparent);
     --color-bg-glass: color-mix(in srgb, var(--color-bg) 82%, transparent);
+    --color-success-subtle: color-mix(in srgb, var(--color-success) 10%, transparent);
+    --color-success-line: color-mix(in srgb, var(--color-success) 35%, transparent);
+    --color-warning-subtle: color-mix(in srgb, var(--color-warning) 10%, transparent);
+    --color-warning-line: color-mix(in srgb, var(--color-warning) 35%, transparent);
   }
 
   html,

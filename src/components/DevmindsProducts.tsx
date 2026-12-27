@@ -37,12 +37,10 @@ function Tile({ product, isCurrent }: { product: DevmindsProduct; isCurrent: boo
   // Other products open in a new tab (the existing footer convention, so the reader keeps
   // their notes open); the current app's tile stays in the same tab.
   const external = isCurrent ? {} : { target: "_blank", rel: "noopener" };
-  const label = `${product.name}: ${product.descriptor}${isCurrent ? "" : " (opens in new tab)"}`;
   return (
     <m.a
-      className="dmp-tile"
+      className="dmp-tile relative"
       href={product.url}
-      aria-label={label}
       aria-current={isCurrent ? "page" : undefined}
       whileHover={LIFT}
       whileTap={PRESS}
@@ -55,6 +53,7 @@ function Tile({ product, isCurrent }: { product: DevmindsProduct; isCurrent: boo
       </span>
       <span className="dmp-name">{product.name}</span>
       <span className="dmp-desc">{product.descriptor}</span>
+      {!isCurrent && <span className="sr-only">(opens in new tab)</span>}
     </m.a>
   );
 }

@@ -1,23 +1,28 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, UserPlus } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { authApi } from '../../lib/notesApi';
+import { NotesApiError, authApi } from '../../lib/notesApi';
+import { safeReturnPath } from '../../lib/returnTo';
 import { executeRecaptcha, preloadRecaptcha } from '../../lib/recaptcha';
 import { useAuthStore } from '../../store/authStore';
 import AuthLayout from '../../components/auth/AuthLayout';
+import FormError from '../../components/auth/FormError';
 import { PasswordField, TextField } from '../../components/auth/FormFields';
 import Seo from '../../seo/Seo';
 import { pageJsonLd } from '../../seo/site';
 
 const Register = () => {
   const navigate = useNavigate();
+  const from = safeReturnPath((useLocation().state as { from?: string } | null)?.from);
   const setAuth = useAuthStore((s) => s.setAuth);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<string | null>(null);
 
   useEffect(() => {
     preloadRecaptcha();
@@ -26,20 +31,24 @@ const Register = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password) return;
+    setErrorMessage(null);
+    setErrorField(null);
     setIsLoading(true);
     try {
       const recaptchaToken = await executeRecaptcha('register');
-      const { user, token } = await authApi.register(
+      const { user } = await authApi.register(
         email.trim(),
         password,
         name.trim() || undefined,
         recaptchaToken
       );
-      setAuth(user, token);
+      setAuth(user);
       toast.success('Account created! Welcome aboard.');
-      navigate('/notes', { replace: true });
+      navigate(from ?? '/notes', { replace: true });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Registration failed.');
+      setErrorMessage(error instanceof Error ? error.message : 'Registration failed.');
+      const field = error instanceof NotesApiError ? error.field : undefined;
+      setErrorField(error instanceof NotesApiError && error.code === 'email_taken' ? 'email' : (field ?? null));
     } finally {
       setIsLoading(false);
     }
@@ -72,6 +81,8 @@ const Register = () => {
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
             autoComplete="name"
+            maxLength={64}
+            aria-invalid={errorField === 'name' ? true : undefined}
           />
           <TextField
             label="Email"
@@ -82,6 +93,7 @@ const Register = () => {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
+            aria-invalid={errorField === 'email' ? true : undefined}
           />
           <PasswordField
             label="Password"
@@ -93,7 +105,12 @@ const Register = () => {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Minimum 8 characters"
             autoComplete="new-password"
+            aria-invalid={errorField === 'password' ? true : undefined}
           />
+        </div>
+
+        <div className="mt-4 empty:hidden">
+          <FormError message={errorMessage} />
         </div>
 
         <button type="submit" disabled={isLoading} className="btn btn-primary btn-lg mt-6 w-full">

@@ -1,0 +1,13 @@
+# Security headers for Cloudflare Pages (the same file is ignored by hosts that do not read it).
+# The CSP starts in report-only mode: watch the browser console for violations across every page,
+# then rename the header to Content-Security-Policy. `frame-ancestors` is already enforced below.
+# The two inline scripts in index.html are allowed by hash (LF and CRLF forms of each); the test in
+# src/security/headers.test.ts fails when index.html changes without this list.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-U/OdTjxU1YmDYjMvRvErHJfeCsdag4h/P+g5En2cTNY=' 'sha256-7M5vhB5y41sv7V2nJELX5+WbRzFB2lyuGFXJyHhW2Oo=' 'sha256-mEdLmaVWBilvie+H93CF7loZdCaMZQkBGoH4Hr3X6oY=' 'sha256-uOmBgU4PBxFdWzdDl0HoERGrTyp+zh+52/it42MAKck=' https://www.googletagmanager.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com; img-src 'self' data: https://www.google-analytics.com https://*.google-analytics.com https://*.googletagmanager.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()

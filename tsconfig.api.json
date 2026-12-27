@@ -10,5 +10,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["api/**/*.ts", "prisma.config.ts"]
+  "include": ["api/**/*.ts", "shared/**/*.ts", "prisma.config.ts"]
 }
